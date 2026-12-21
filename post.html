@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عرض المقال | مؤسسة الوليد للإنسانية</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="logo">
+        <div class="logo-mark">و</div>
+        <div class="logo-text">
+          <h1>مؤسسة الوليد للإنسانية</h1>
+          <span>عطاءٌ مستدام وأملٌ يتجدد</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="./index.html">الرئيسية</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <a href="./index.html" class="btn btn-outline back-link">→ العودة إلى الرئيسية</a>
+
+    <article id="article-content" class="article-wrapper">
+      <div class="status-box">جاري تحميل المقال...</div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© <span id="year"></span> مؤسسة الوليد للإنسانية — جميع الحقوق محفوظة.</p>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    function normalizeImagePath(imgPath) {
+      if (!imgPath) return '';
+      if (/^https?:\/\//i.test(imgPath)) return imgPath;
+      return './' + imgPath.replace(/^\.?\//, '');
+    }
+
+    function formatDateArabic(dateStr) {
+      if (!dateStr) return '';
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return dateStr;
+      return date.toLocaleDateString('ar-YE', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    async function loadSinglePost() {
+      const container = document.getElementById('article-content');
+      const params = new URLSearchParams(window.location.search);
+      const postId = parseInt(params.get('id'), 10);
+
+      if (isNaN(postId) || postId < 0) {
+        container.innerHTML = '<div class="status-box">لم يتم العثور على المقال المطلوب.</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch('./data/posts.json?v=' + Date.now());
+        if (!res.ok) throw new Error('تعذر تحميل ملف البيانات');
+        const posts = await res.json();
+
+        const post = posts[postId];
+        if (!post) {
+          container.innerHTML = '<div class="status-box">هذا المقال غير موجود أو تم حذفه.</div>';
+          return;
+        }
+
+        document.title = `${post.title} | مؤسسة الوليد للإنسانية`;
+
+        const imgUrl = normalizeImagePath(post.image);
+        const imageHtml = imgUrl
+          ? `<img class="article-image" src="${imgUrl}" alt="${post.title || ''}" onerror="this.style.display='none';" />`
+          : '';
+
+        container.innerHTML = `
+          <header class="article-header">
+            <span class="post-date">${formatDateArabic(post.date)}</span>
+            <h1 class="article-title">${post.title || ''}</h1>
+          </header>
+          ${imageHtml}
+          <div class="article-body">
+            ${post.body || ''}
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = '<div class="status-box">حدث خطأ أثناء تحميل بيانات المقال.</div>';
+        console.error(err);
+      }
+    }
+
+    loadSinglePost();
+  </script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مؤسسة الوليد للإنسانية | الرئيسية</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="logo">
+        <div class="logo-mark">و</div>
+        <div class="logo-text">
+          <h1>مؤسسة الوليد للإنسانية</h1>
+          <span>عطاءٌ مستدام وأملٌ يتجدد</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="./index.html">الرئيسية</a>
+        <a href="#articles">الأخبار والمقالات</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <h2>معاً نصنع أثراً إنسانياً مستداماً</h2>
+      <p>نعمل بشفافية والتزام لتنفيذ المبادرات الإغاثية والتنموية ودعم الأسر الأكثر احتياجاً في مختلف المجالات.</p>
+    </div>
+  </section>
+
+  <main id="articles" class="container">
+    <h2 class="section-title">أحدث الأخبار والمقالات</h2>
+    <div id="posts-container" class="posts-grid">
+      <div class="status-box">جاري تحميل المقالات...</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© <span id="year"></span> مؤسسة الوليد للإنسانية — جميع الحقوق محفوظة.</p>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    function normalizeImagePath(imgPath) {
+      if (!imgPath) return '';
+      if (/^https?:\/\//i.test(imgPath)) return imgPath;
+      return './' + imgPath.replace(/^\.?\//, '');
+    }
+
+    function formatDateArabic(dateStr) {
+      if (!dateStr) return '';
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return dateStr;
+      return date.toLocaleDateString('ar-YE', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    async function loadPosts() {
+      const container = document.getElementById('posts-container');
+      try {
+        const res = await fetch('./data/posts.json?v=' + Date.now());
+        if (!res.ok) throw new Error('تعذر قراءة ملف المقالات');
+        const rawPosts = await res.json();
+
+        if (!Array.isArray(rawPosts) || rawPosts.length === 0) {
+          container.innerHTML = '<div class="status-box">لا توجد مقالات منشورة حالياً.</div>';
+          return;
+        }
+
+        // الاحتفاظ بالمعرّف الأصلي ثم الترتيب من الأحدث للأقدم
+        const posts = rawPosts
+          .map((post, originalIndex) => ({ ...post, _id: originalIndex }))
+          .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        container.innerHTML = '';
+
+        posts.forEach(post => {
+          const card = document.createElement('article');
+          card.className = 'post-card';
+
+          const imgUrl = normalizeImagePath(post.image);
+          const imageHtml = imgUrl
+            ? `<div class="post-card-img-wrap">
+                 <img class="post-card-img" src="${imgUrl}" alt="${post.title || 'صورة المقال'}" loading="lazy" onerror="this.parentElement.style.display='none';" />
+               </div>`
+            : '';
+
+          card.innerHTML = `
+            ${imageHtml}
+            <div class="post-card-body">
+              <span class="post-date">${formatDateArabic(post.date)}</span>
+              <h3 class="post-card-title">${post.title || 'بدون عنوان'}</h3>
+              <p class="post-card-summary">${post.summary || ''}</p>
+              <a class="btn btn-primary" href="./post.html?id=${post._id}">اقرأ المزيد ←</a>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      } catch (err) {
+        container.innerHTML = '<div class="status-box">حدث خطأ أثناء تحميل المقالات. تأكد من وجود الملف <code>data/posts.json</code>.</div>';
+        console.error(err);
+      }
+    }
+
+    loadPosts();
+  </script>
+</body>
+</html>
