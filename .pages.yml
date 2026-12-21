@@ -1,0 +1,31 @@
+media:
+  input: images
+  output: images
+
+content:
+  - name: posts
+    label: المقالات والأخبار
+    type: file
+    path: data/posts.json
+    list: true
+    fields:
+      - name: title
+        label: عنوان المقال
+        type: string
+        required: true
+      - name: date
+        label: تاريخ النشر
+        type: date
+        required: true
+      - name: image
+        label: الصورة البارزة
+        type: image
+        required: false
+      - name: summary
+        label: ملخص قصير
+        type: text
+        required: true
+      - name: body
+        label: محتوى المقال الكامل
+        type: rich-text
+        required: true
